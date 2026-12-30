@@ -114,8 +114,8 @@ export default definePluginEntry({
           let globalStyle = DEFAULT_STYLE;
           try {
             const config = JSON.parse(readFileSync(CONFIG_PATH, "utf8"));
-            personas = config.messages?.tts?.personas || {};
-            globalStyle = config.messages?.tts?.providers?.[PROVIDER_ID]?.style || DEFAULT_STYLE;
+            personas = config.tts?.personas || config.messages?.tts?.personas || {};
+            globalStyle = config.tts?.providers?.[PROVIDER_ID]?.style || config.messages?.tts?.providers?.[PROVIDER_ID]?.style || DEFAULT_STYLE;
           } catch (e) {
             LOG("dialogue: failed to read config: " + e.message);
           }

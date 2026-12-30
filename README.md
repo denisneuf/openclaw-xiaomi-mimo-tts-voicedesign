@@ -157,7 +157,7 @@ Generate a multi-voice dialogue from a single command. Each segment specifies a 
 
 **Requirements:**
 - At least 2 segments
-- Each persona must be defined in `messages.tts.personas` in `openclaw.json`
+- Each persona must be defined in `tts.personas` in `openclaw.json` (fallback: `messages.tts.personas`)
 - All personas must use the `xiaomi-voicedesign` provider
 
 ### `ensureTextPreview` config option
