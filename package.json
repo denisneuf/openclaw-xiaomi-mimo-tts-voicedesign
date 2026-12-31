@@ -1,6 +1,6 @@
 {
   "name": "@denisneuf/openclaw-xiaomi-mimo-tts-voicedesign",
-  "version": "1.4.3",
+  "version": "1.4.4",
   "description": "Xiaomi MiMo V2.5 TTS VoiceDesign plugin for OpenClaw: custom voices from text descriptions",
   "type": "module",
   "license": "MIT",

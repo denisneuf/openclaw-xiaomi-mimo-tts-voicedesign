@@ -224,6 +224,10 @@ Logs are **appended** — clear with:
 
 ## Changelog
 
+### v1.4.4 — Command authorization and caps
+
+- `/vd` now requires command authorization, with caps of 50 segments and 2000 characters per segment in `/vd dialogue`.
+
 ### v1.4.3 — ClawHub packaging
 
 - Published on ClawHub as `@denisneuf/openclaw-xiaomi-mimo-tts-voicedesign`.

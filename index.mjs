@@ -19,6 +19,10 @@ const DEFAULT_MODEL = "mimo-v2.5-tts-voicedesign";
 const DEFAULT_BASE_URL = "https://api.xiaomimimo.com/v1";
 const DEFAULT_STYLE = "Warm, natural, and friendly voice with clear pronunciation and conversational pacing.";
 const ENV_KEY = "XIAOMI_API_KEY";
+// Límites para que un comando no pueda disparar el gasto de la cuenta:
+// segmentos y longitud por segmento en /vd dialogue.
+const MAX_SEGMENTS = 50;
+const MAX_SEGMENT_CHARS = 2000;
 
 // Runtime toggle state — persists within the process
 let _optimizeTextPreview = undefined; // undefined → fallback to persona/provider config, then true
@@ -42,7 +46,7 @@ export default definePluginEntry({
       name: "vd",
       description: "Control VoiceDesign plugin settings. Usage: /vd optimize [on|off|status]",
       acceptsArgs: true,
-      requireAuth: false,
+      requireAuth: true,
       handler(ctx) {
         const args = (ctx.args || "").trim();
         const parts = args.split(/\s+/);
@@ -106,6 +110,15 @@ export default definePluginEntry({
 
           if (segments.length < 2) {
             return { text: `⚠️  Dialogue needs at least 2 segments (found ${segments.length}).\nfullText: ${fullText.substring(0, 200)}` };
+          }
+
+          if (segments.length > MAX_SEGMENTS) {
+            return { text: `⚠️  Too many segments (found ${segments.length}, max ${MAX_SEGMENTS}).` };
+          }
+
+          const tooLong = segments.findIndex((seg) => seg.text.length > MAX_SEGMENT_CHARS);
+          if (tooLong >= 0) {
+            return { text: `⚠️  Segment ${tooLong + 1} is too long (${segments[tooLong].text.length} chars, max ${MAX_SEGMENT_CHARS}).` };
           }
 
           // Read config to lookup persona styles
