@@ -1,12 +1,30 @@
 {
-  "name": "openclaw-xiaomi-mimo-tts-voicedesign",
-  "version": "1.3.1",
-  "description": "Xiaomi MiMo V2.5 TTS VoiceDesign plugin for OpenClaw",
+  "name": "@denisneuf/openclaw-xiaomi-mimo-tts-voicedesign",
+  "version": "1.4.3",
+  "description": "Xiaomi MiMo V2.5 TTS VoiceDesign plugin for OpenClaw: custom voices from text descriptions",
   "type": "module",
   "license": "MIT",
+  "author": "denisneuf",
   "keywords": ["openclaw", "plugin", "tts", "speech", "voicedesign", "xiaomi", "mimo"],
   "homepage": "https://github.com/denisneuf/openclaw-xiaomi-mimo-tts-voicedesign",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/denisneuf/openclaw-xiaomi-mimo-tts-voicedesign.git"
+  },
+  "files": [
+    "index.mjs",
+    "openclaw.plugin.json",
+    "README.md",
+    "LICENSE"
+  ],
   "openclaw": {
-    "extensions": ["./index.mjs"]
+    "extensions": ["./index.mjs"],
+    "compat": {
+      "pluginApi": ">=2026.12.24",
+      "minGatewayVersion": "2026.12.24"
+    },
+    "build": {
+      "openclawVersion": "2026.12.24"
+    }
   }
 }

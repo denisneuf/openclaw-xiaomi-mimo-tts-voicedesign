@@ -11,36 +11,42 @@ Creates custom voices from text descriptions — no preset voices required.
 
 ## Installation
 
+From ClawHub:
+
 ```bash
-# Clone
-gh repo clone denisneuf/openclaw-xiaomi-mimo-tts-voicedesign \
-  ~/.openclaw/plugins/xiaomi-voicedesign
-
-# Install as link
-openclaw plugins install --link ~/.openclaw/plugins/xiaomi-voicedesign
-
-# Restart gateway
-openclaw gateway restart
+openclaw plugins install clawhub:@denisneuf/openclaw-xiaomi-mimo-tts-voicedesign
 ```
+
+From a checkout:
+
+```bash
+git clone https://github.com/denisneuf/openclaw-xiaomi-mimo-tts-voicedesign.git
+openclaw plugins install --link ./openclaw-xiaomi-mimo-tts-voicedesign
+```
+
+Restart the gateway after installing. Note: a `SIGUSR1` graceful restart does not reload plugin modules; use a full kill+start after changing plugin code.
 
 ## Usage
 
-Add a persona in `openclaw.json`:
+Add a persona under `tts.personas` in `openclaw.json`:
 
 ```json
-"personas": {
-  "my-voice": {
-    "label": "My Custom Voice",
-    "providers": {
-      "xiaomi-voicedesign": {
-        "style": "Describe the voice here: deep, gravelly, slow..."
+"tts": {
+  "personas": {
+    "my-voice": {
+      "label": "My Custom Voice",
+      "providers": {
+        "xiaomi-voicedesign": {
+          "style": "Describe the voice here: deep, gravelly, slow...",
+          "optimizeTextPreview": false
+        }
       }
     }
   }
 }
 ```
 
-Then activate with `/tts persona my-voice`.
+Then activate with `/tts persona my-voice`, followed by `/tts audio <text>`.
 
 ## Examples
 
@@ -217,6 +223,16 @@ Logs are **appended** — clear with:
 - Temporary audio files may be left in `/private/tmp/openclaw/tts-*/` if the gateway process is killed without cleanup.
 
 ## Changelog
+
+### v1.4.3 — ClawHub packaging
+
+- Published on ClawHub as `@denisneuf/openclaw-xiaomi-mimo-tts-voicedesign`.
+- `package.json` gains the OpenClaw compatibility metadata ClawHub requires.
+- README installation from ClawHub; persona example under `tts.personas`.
+
+### v1.4.2 — Personas from tts.personas
+
+- `/vd dialogue` reads personas from `tts.personas`, with `messages.tts.personas` as fallback. Before this, personas defined in `tts.personas` were not found and every segment fell back to the default style.
 
 ### v1.4.1 (2026-06-24) — Fix MP3 concatenation in /vd dialogue
 
