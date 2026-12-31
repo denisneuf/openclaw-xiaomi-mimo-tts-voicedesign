@@ -26,6 +26,8 @@ openclaw plugins install --link ./openclaw-xiaomi-mimo-tts-voicedesign
 
 Restart the gateway after installing. Note: a `SIGUSR1` graceful restart does not reload plugin modules; use a full kill+start after changing plugin code.
 
+> **Default TTS provider:** Installing this plugin may make OpenClaw select `xiaomi-voicedesign` as the default TTS provider by setting `tts.provider` in `~/.openclaw/openclaw.json`. If you use VoiceDesign alongside another provider and want to keep that provider as the default, set `tts.provider` back after installation. VoiceDesign personas will still work when selected with `/tts persona <name>`.
+
 ## Usage
 
 Add a persona under `tts.personas` in `openclaw.json`:
@@ -223,6 +225,10 @@ Logs are **appended** — clear with:
 - Temporary audio files may be left in `/private/tmp/openclaw/tts-*/` if the gateway process is killed without cleanup.
 
 ## Changelog
+
+### v1.4.5 — Default provider note
+
+- README now notes that installing the plugin may make OpenClaw select `xiaomi-voicedesign` as the default TTS provider, and how to restore a previous provider.
 
 ### v1.4.4 — Command authorization and caps
 
