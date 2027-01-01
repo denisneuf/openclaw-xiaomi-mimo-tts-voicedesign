@@ -4,10 +4,14 @@ Voice Design TTS plugin for [OpenClaw](https://openclaw.ai) using the Xiaomi MiM
 
 Creates custom voices from text descriptions — no preset voices required.
 
+Companion plugin: [Xiaomi MiMo TTS Dialogue](https://github.com/denisneuf/openclaw-xiaomi-mimo-tts-dialogue) adds the `/xd` command and the agent-callable `synthesize` tool for mixing built-in and VoiceDesign personas. Each plugin also works on its own.
+
 ## Prerequisites
 
+- OpenClaw 2026.12.24 or later
 - A [Xiaomi MiMo API](https://mimo.mi.com) key
 - Set `XIAOMI_API_KEY` in `~/.openclaw/.env`
+- `ffmpeg` for concatenating `/vd dialogue` segments (falls back to a plain concat without it)
 
 ## Installation
 
@@ -26,7 +30,9 @@ openclaw plugins install --link ./openclaw-xiaomi-mimo-tts-voicedesign
 
 Restart the gateway after installing. Note: a `SIGUSR1` graceful restart does not reload plugin modules; use a full kill+start after changing plugin code.
 
-> **Default TTS provider:** Installing this plugin may make OpenClaw select `xiaomi-voicedesign` as the default TTS provider by setting `tts.provider` in `~/.openclaw/openclaw.json`. If you use VoiceDesign alongside another provider and want to keep that provider as the default, set `tts.provider` back after installation. VoiceDesign personas will still work when selected with `/tts persona <name>`.
+Installing without a version follows the latest ClawHub release on later updates. Installing an exact version, such as `clawhub:@denisneuf/openclaw-xiaomi-mimo-tts-voicedesign@1.4.6`, pins that version: `openclaw plugins update xiaomi-voicedesign` will stay on it. To move a pinned install to another release, stop the gateway and install that release explicitly with `--force --no-enable`, then start the gateway again.
+
+> **Default TTS provider:** On a first installation, OpenClaw may select `xiaomi-voicedesign` as the default TTS provider by setting `tts.provider` in `~/.openclaw/openclaw.json`. This does not delete or change your personas. If you use VoiceDesign alongside another provider and want to keep that provider as the default, set `tts.provider` back after installation; VoiceDesign personas will still work when selected with `/tts persona <name>`. Replacing an existing install with `--force --no-enable` preserves its current activation state and does not reselect the default provider.
 
 ## Usage
 
@@ -95,7 +101,7 @@ The `resolveConfig` hook receives the full TTS config block as `rawConfig`. The 
 **merges** two sources — persona-first, then falls back to the global provider config:
 
 1. **Persona config:** `rawConfig.personas[activePersona].providers.xiaomi-voicedesign`
-2. **Global provider config:** `rawConfig["xiaomi-voicedesign"]` (provider-specific key at root)
+2. **Global provider config:** `rawConfig["xiaomi-voicedesign"]` (the `xiaomi-voicedesign` key inside the `tts` block passed to `resolveConfig`)
 3. **Legacy fallbacks:** `rawConfig.style`, `rawConfig.voiceStyle`, `rawConfig.personaStyle`
 4. **Built-in default:** `DEFAULT_STYLE`
 
@@ -116,20 +122,6 @@ Once merged, the plugin resolves each parameter with this order (highest first):
 3. `_<field>RuntimeToggle` — in-process toggle (e.g. `/vd optimize off`)
 4. Built-in default
 
-## Debug logging
-
-The plugin logs all activity to `/tmp/voicedesign-exec-log.txt`:
-- Module load and registration
-- `resolveConfig` input/output (including the full rawConfig JSON)
-- `synthesize` call details (text, providerConfig, overrides, personaConfig)
-- The exact API payload sent
-- API response status and audio size
-
-To watch in real time:
-```bash
-tail -f /tmp/voicedesign-exec-log.txt
-```
-
 ## Plugin commands
 
 ### `/vd optimize [on|off|status]`
@@ -144,10 +136,10 @@ Toggle `optimizeTextPreview` at runtime without editing JSON config.
 1. Per-call override (`providerOverrides`)
 2. Runtime toggle (`/vd optimize`)
 3. Persona config (`personas.<name>.providers.xiaomi-voicedesign.optimizeTextPreview`)
-4. Global provider config (`providers.xiaomi-voicedesign.optimizeTextPreview`)
+4. Global provider config (`tts.providers.xiaomi-voicedesign.optimizeTextPreview`)
 5. Default: `true`
 
-### `/vd dialogue persona:: text || persona:: text [...]`
+### `/vd dialogue persona:: text || persona:: text [...] [--title <name>]`
 
 Generate a multi-voice dialogue from a single command. Each segment specifies a persona name and text, separated by `||`. The persona name and text within a segment are separated by `::`.
 
@@ -164,24 +156,30 @@ Generate a multi-voice dialogue from a single command. Each segment specifies a 
 5. Saves the result in a fresh private temporary directory and reports its path; the output directory cannot be selected with `--out`
 
 **Requirements:**
-- At least 2 segments
+- At least 2 segments, at most 50 segments, and at most 2000 characters per segment
 - Each persona must be defined in `tts.personas` in `openclaw.json` (fallback: `messages.tts.personas`)
 - All personas must use the `xiaomi-voicedesign` provider
+- `/vd` requires command authorization and only runs in channels with native commands, not in webchat
+- `--title <name>` only labels the result message; it does not choose the output filename or directory
 
-### `ensureTextPreview` config option
+### `optimizeTextPreview` config option
 
 By default `optimize_text_preview` is sent as `true` to the API, which may cause the API to modify or improve the text before speaking (adding/correcting words).
 
-To disable this globally:
+To disable this globally, set it under `tts.providers`:
 
 ```json
-"providers": {
-  "xiaomi-voicedesign": {
-    "style": "...",
-    "optimizeTextPreview": false
+"tts": {
+  "providers": {
+    "xiaomi-voicedesign": {
+      "style": "...",
+      "optimizeTextPreview": false
+    }
   }
 }
 ```
+
+Note the two global paths are used by different parts of the plugin: `resolveConfig` reads the `xiaomi-voicedesign` key inside the `tts` block it receives, while `/vd dialogue` reads its global style from `tts.providers.xiaomi-voicedesign.style`. Per-persona settings under `tts.personas.<name>.providers.xiaomi-voicedesign` are unambiguous and take precedence.
 
 Or per-persona:
 
