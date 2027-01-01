@@ -161,7 +161,7 @@ Generate a multi-voice dialogue from a single command. Each segment specifies a 
 2. Sends each segment to the MiMo API independently, using each persona's voice style
 3. Concatenates the MP3 outputs into a single audio file
 4. Strips ID3 headers from all segments after the first for seamless playback
-5. Saves the result to `/tmp/voicedesign-dialogue-<timestamp>.mp3`
+5. Saves the result in a fresh private temporary directory and reports its path; the output directory cannot be selected with `--out`
 
 **Requirements:**
 - At least 2 segments
@@ -225,6 +225,10 @@ Logs are **appended** — clear with:
 - Temporary audio files may be left in `/private/tmp/openclaw/tts-*/` if the gateway process is killed without cleanup.
 
 ## Changelog
+
+### v1.4.6 — Private dialogue output
+
+- `/vd dialogue` no longer accepts `--out`. Generated audio stays in a fresh private temporary directory, filenames are generated independently of `--title`, and files are created exclusively without overwriting existing files.
 
 ### v1.4.5 — Default provider note
 

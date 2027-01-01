@@ -1,5 +1,5 @@
 import { definePluginEntry } from "openclaw/plugin-sdk/plugin-entry";
-import { appendFileSync, writeFileSync, readFileSync, mkdirSync, unlinkSync } from "node:fs";
+import { appendFileSync, writeFileSync, readFileSync, mkdtempSync, unlinkSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import path from "node:path";
 import os from "node:os";
@@ -72,10 +72,9 @@ export default definePluginEntry({
 
         if (sub === "dialogue") {
           // Parse: persona:: text || persona:: text || persona:: text...
-          // Optional flags: --title <name> --out <dir>
+          // Optional flag: --title <name>
           let fullText = parts.slice(1).join(" ");
           let dialogueTitle = "";
-          let outDir = "";
 
           // Extract --title <name>
           const titleMatch = fullText.match(/--title\s+([^\s]+)/);
@@ -84,17 +83,9 @@ export default definePluginEntry({
             fullText = fullText.replace(/--title\s+[^\s]+/, "").trim();
           }
 
-          // Extract --out <path>
-          const outMatch = fullText.match(/--out\s+(\S+)/);
-          if (outMatch) {
-            const rawPath = outMatch[1];
-            outDir = rawPath.startsWith("~") ? path.resolve(os.homedir(), rawPath.replace(/^~\//, "")) : path.resolve(rawPath);
-            fullText = fullText.replace(/--out\s+\S+/, "").trim();
-          }
 
           LOG("dialogue: fullText=" + fullText.substring(0, 200));
           if (dialogueTitle) LOG("dialogue: title=" + dialogueTitle);
-          if (outDir) LOG("dialogue: outDir=" + outDir);
           const segments = [];
           const rawParts = fullText.split("||");
           LOG("dialogue: rawParts count=" + rawParts.length);
@@ -146,18 +137,10 @@ export default definePluginEntry({
             const ts = Date.now();
             const segFiles = [];
 
-            // Resolve output directory and file prefix
-            const outputDir = outDir || os.tmpdir();
-            const filePrefix = dialogueTitle || `voicedesign-dialogue-${ts}`;
-
-            // Ensure output directory exists
-            if (outDir) {
-              try {
-                mkdirSync(outDir, { recursive: true });
-              } catch (e) {
-                LOG("dialogue: mkdir warning: " + e.message);
-              }
-            }
+            // Generated audio always stays in a fresh private temp directory.
+            // Filenames are generated independently of the user-supplied title.
+            const outputDir = mkdtempSync(path.join(os.tmpdir(), "voicedesign-dialogue-"));
+            const filePrefix = `voicedesign-dialogue-${ts}`;
 
             for (let i = 0; i < segments.length; i++) {
               const seg = segments[i];
@@ -201,7 +184,7 @@ export default definePluginEntry({
                 // Save individual segment file
                 const safeName = seg.persona.replace(/[^a-zA-Z0-9_-]/g, "_");
                 const segPath = path.join(outputDir, `${filePrefix}-seg${i+1}-${safeName}.mp3`);
-                writeFileSync(segPath, buf);
+                writeFileSync(segPath, buf, { flag: "wx" });
                 segFiles.push(segPath);
 
               } catch (e) {
@@ -217,14 +200,14 @@ export default definePluginEntry({
             const tempFiles = [];
             const ts2 = Date.now();
             for (let i = 0; i < buffers.length; i++) {
-              const tf = path.join(os.tmpdir(), `vd-dialogue-${ts2}-seg${i}.mp3`);
-              writeFileSync(tf, buffers[i]);
+              const tf = path.join(outputDir, `vd-dialogue-${ts2}-seg${i}.mp3`);
+              writeFileSync(tf, buffers[i], { flag: "wx" });
               tempFiles.push(tf);
             }
 
-            const listFile = path.join(os.tmpdir(), `vd-dialogue-${ts2}-list.txt`);
+            const listFile = path.join(outputDir, `vd-dialogue-${ts2}-list.txt`);
             const listContent = tempFiles.map(f => `file '${f}'`).join('\n');
-            writeFileSync(listFile, listContent);
+            writeFileSync(listFile, listContent, { flag: "wx" });
 
             const outPath = path.join(outputDir, `${filePrefix}-dialogue.mp3`);
             try {
@@ -233,12 +216,12 @@ export default definePluginEntry({
                 "-safe", "0",
                 "-i", listFile,
                 "-c", "copy",
-                "-y",
                 outPath
               ], { stdio: "pipe", timeout: 60_000 });
             } catch (e) {
               // fallback: simple concatenation if ffmpeg fails
               LOG(`dialogue ffmpeg failed, using fallback: ${e.message}`);
+              try { unlinkSync(outPath); } catch {}
               const cleanBuffers = [buffers[0]];
               for (let i = 1; i < buffers.length; i++) {
                 let b = buffers[i];
@@ -248,7 +231,7 @@ export default definePluginEntry({
                 }
                 cleanBuffers.push(b);
               }
-              writeFileSync(outPath, Buffer.concat(cleanBuffers));
+              writeFileSync(outPath, Buffer.concat(cleanBuffers), { flag: "wx" });
             }
 
             // Clean up temp files
@@ -261,6 +244,7 @@ export default definePluginEntry({
 
             const combinedSize = readFileSync(outPath).length;
             let msg = `✅ Dialogue generated (${buffers.length}/${segments.length} segments)\n`;
+            if (dialogueTitle) msg += `🏷️ ${dialogueTitle}\n`;
             msg += `📁 ${outPath} (${(combinedSize / 1024).toFixed(0)} KB)\n`;
             for (let si = 0; si < segFiles.length; si++) {
               msg += `   ${path.basename(segFiles[si])} (${(buffers[si].length / 1024).toFixed(0)} KB)\n`;
@@ -273,7 +257,7 @@ export default definePluginEntry({
         }
 
         return {
-          text: `⚠️  Unknown subcommand: \`/vd ${sub || ""}\`\nUsage: \`/vd optimize [on|off|status]\` | \`/vd dialogue persona:: text || persona:: text [... --title <name> --out <dir>]\``,
+          text: `⚠️  Unknown subcommand: \`/vd ${sub || ""}\`\nUsage: \`/vd optimize [on|off|status]\` | \`/vd dialogue persona:: text || persona:: text [... --title <name>]\``,
         };
       },
     });
